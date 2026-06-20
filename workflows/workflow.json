@@ -1,0 +1,194 @@
+{
+  "name": "AI News Auto Blogger",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "8e839e57-adc7-46fe-8ef0-476b0f58d9a0",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "url": "https://feeds.feedburner.com/TheHackersNews",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "b01f2129-9818-4a28-a1d1-2f443db076fe",
+      "name": "Fetch AI News Feed"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.xml",
+      "typeVersion": 1,
+      "position": [
+        416,
+        0
+      ],
+      "id": "e9a98568-5bac-4e16-a9b7-2d345d63db54",
+      "name": "Parse RSS XML"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7008f25e-3d3e-43ac-b664-6994616ee5c5",
+              "name": "title",
+              "value": "={{ $json.rss.channel.item[0].title }}",
+              "type": "string"
+            },
+            {
+              "id": "25c9eac2-9125-4a8b-9ce9-e01b2a3eaa44",
+              "name": "description",
+              "value": "={{ $json.rss.channel.item[0].description }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        624,
+        0
+      ],
+      "id": "75d3dc15-4f2b-4bc1-9a7a-0f6d57b0628d",
+      "name": "Extract News Fields"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_GROQ_API_KEY"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{\n{\n  \"model\": \"llama-3.3-70b-versatile\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Write a professional AI news blog.\\n\\nTitle: \" + ($json.title || \"\") + \"\\n\\nDescription: \" + ($json.description || \"\") + \"\\n\\nUse plain text only. Do not use Markdown or HTML. Include sections: Introduction, Explanation, Key Insights, Conclusion, and SEO Summary.\"\n    }\n  ],\n  \"temperature\": 0.7\n}\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        864,
+        -16
+      ],
+      "id": "9da46b72-3c0e-4123-bce5-5e80b1a1a3a5",
+      "name": "Generate Blog (Groq)"
+    },
+    {
+      "parameters": {
+        "sendTo": "recipient@example.com",
+        "subject": "📰 Daily AI News Blog",
+        "message": "={{\n$json.choices[0].message.content\n.replace(/\\n/g, \"<br>\")\n.replace(/Introduction/g, \"<h2>Introduction</h2>\")\n.replace(/Explanation/g, \"<h2>Explanation</h2>\")\n.replace(/Key Insights/g, \"<h2>Key Insights</h2>\")\n.replace(/Conclusion/g, \"<h2>Conclusion</h2>\")\n.replace(/SEO Summary/g, \"<h2>SEO Summary</h2>\")\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1072,
+        -16
+      ],
+      "id": "105e25fa-ac00-4583-8d9b-4418cc7d4a8b",
+      "name": "Send Email",
+      "webhookId": "ed5e9ff6-7b3a-4171-94cd-6eda71079201",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "****",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Fetch AI News Feed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch AI News Feed": {
+      "main": [
+        [
+          {
+            "node": "Parse RSS XML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse RSS XML": {
+      "main": [
+        [
+          {
+            "node": "Extract News Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract News Fields": {
+      "main": [
+        [
+          {
+            "node": "Generate Blog (Groq)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Blog (Groq)": {
+      "main": [
+        [
+          {
+            "node": "Send Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "ebc30ced-5364-4bdd-b897-d422c307b195",
+  "nodeGroups": [],
+  "id": "XTSCCXFSFyIKxgGr",
+  "tags": []
+}
